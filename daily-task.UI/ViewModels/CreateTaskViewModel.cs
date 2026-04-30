@@ -4,8 +4,10 @@ using daily_task.Application.Models;
 using daily_task.Application.UseCases.Profile.GetProfile;
 using daily_task.Application.UseCases.Profile.Update;
 using daily_task.Application.UseCases.Task.Register;
+using daily_task.Domain.Entities;
 using daily_task.Domain.Enums;
 using daily_task.Exceptions.ExceptionsBase;
+using Serilog;
 using System.Collections.ObjectModel;
 using ToastNotifications;
 using ToastNotifications.Messages;
@@ -91,6 +93,7 @@ namespace daily_task.UI.ViewModels
         private readonly IRegisterTaskUseCase _registerTaskUseCase;
         private readonly IGetProfileUseCase _getProfileUseCase;
         private readonly IUpdateProfileUseCase _updateProfileUseCase;
+        private readonly ILogger _logger = Log.ForContext<CreateTaskViewModel>();
 
         public CreateTaskViewModel(IRegisterTaskUseCase registerTaskUseCase, IGetProfileUseCase getProfileUseCase, IUpdateProfileUseCase updateProfileUseCase, Notifier notifier)
         {
@@ -117,6 +120,8 @@ namespace daily_task.UI.ViewModels
 
         private async System.Threading.Tasks.Task CreateTasksAsync()
         {
+            _logger.Information("Creating task | Title: {Title}, Description: {Description}, Priority: {Priority}", Title, Description, SelectedPriority?.Priority);
+
             try
             {
                 var sucess = await _registerTaskUseCase.Execute(new NewTask
@@ -132,20 +137,24 @@ namespace daily_task.UI.ViewModels
                 {
                     await UpdateProfileAsync();
 
+                    _logger.Information("Task created successfully | Title: {Title}, Description: {Description}, Priority: {Priority}", Title, Description, SelectedPriority?.Priority);
                     ShowMessageFlashAsync("Success", ["Task created successfully!"]);
                     ClearFields();
                 }
                 else
                 {
+                    _logger.Error("Failed to create task | Title: {Title}, Description: {Description}, Priority: {Priority}", Title, Description, SelectedPriority?.Priority);
                     ShowMessageFlashAsync("Error", ["An error occurred while creating the task."]);
                 }
             }
             catch (ErrorOnValidationException ex)
             {
+                _logger.Error("Validation error while creating task | Title: {Title}, Description: {Description}, Priority: {Priority}, Errors: {Errors}", Title, Description, SelectedPriority?.Priority, string.Join(", ", ex.GetErrorMessages()));
                 ShowMessageFlashAsync("Error", [.. ex.GetErrorMessages()]);
             }
             catch (Exception)
             {
+                _logger.Error("Unexpected error while creating task | Title: {Title}, Description: {Description}, Priority: {Priority}", Title, Description, SelectedPriority?.Priority);
                 ShowMessageFlashAsync("Error", ["An unexpected error occurred."]);
             }
             finally

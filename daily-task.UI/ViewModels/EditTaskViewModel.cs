@@ -3,8 +3,10 @@ using daily_task.Application.Helpers;
 using daily_task.Application.Models;
 using daily_task.Application.UseCases.Task.GetById;
 using daily_task.Application.UseCases.Task.Update;
+using daily_task.Domain.Entities;
 using daily_task.Domain.Enums;
 using daily_task.Exceptions.ExceptionsBase;
+using Serilog;
 using System.Collections.ObjectModel;
 using ToastNotifications;
 using ToastNotifications.Messages;
@@ -115,6 +117,8 @@ namespace daily_task.UI.ViewModels
 
         private readonly IGetTaskByIdUseCase _getTaskByIdUseCase;
 
+        private readonly ILogger _logger = Log.ForContext<EditTaskViewModel>();
+
         private int _taskId;
 
         public EditTaskViewModel(int taskId, IUpdateTaskUseCase updateTaskUseCase, IGetTaskByIdUseCase getTaskByIdUseCase, Notifier notifier)
@@ -158,6 +162,8 @@ namespace daily_task.UI.ViewModels
 
         private async System.Threading.Tasks.Task EditTasksAsync()
         {
+            _logger.Information("Editing task | Task: {Task}, Gold: {Gold}", Title, Gold);
+
             try
             {
                 var sucess = await _updateTaskUseCase.Execute(_taskId, new NewTask
@@ -171,19 +177,23 @@ namespace daily_task.UI.ViewModels
 
                 if (sucess)
                 {
+                    _logger.Information("Task updated successfully | Task: {Task}, Gold: {Gold}", Title, Gold);
                     ShowMessageFlashAsync("Success", ["Task updated successfully!"]);
                 }
                 else
                 {
+                    _logger.Error("Failed to update task | Task: {Task}, Gold: {Gold}", Title, Gold);
                     ShowMessageFlashAsync("Error", ["An error occurred while updating the task."]);
                 }
             }
             catch (ErrorOnValidationException ex)
             {
+                _logger.Error("Validation error while updating task | Task: {Task}, Gold: {Gold}, Errors: {Errors}", Title, Gold, string.Join(", ", ex.GetErrorMessages()));
                 ShowMessageFlashAsync("Error", [.. ex.GetErrorMessages()]);
             }
             catch (Exception)
             {
+                _logger.Error("Unexpected error while updating task | Task: {Task}, Gold: {Gold}", Title, Gold);
                 ShowMessageFlashAsync("Error", ["An unexpected error occurred."]);
             }
             finally
