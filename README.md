@@ -34,12 +34,14 @@ O Daily Task é um gerenciador de tarefas pessoal projetado para transformar a r
 
 1. .NET
 2. SQL Server
+3. Docker
 
 ## Como usar
 
 1. Clone o repositório: `git clone https://github.com/whateverlcs/daily-task`.
-2. Navegue até o diretório da solução: `cd daily-task`.
-3. Realize o Build e rode a solução.
+2. Rode no console para a criação do container `docker run -d --name seq -e ACCEPT_EULA=Y -e SEQ_FIRSTRUN_NOAUTHENTICATION=true -p 5341:5341 -p 8080:80 datalust/seq`
+3. Navegue até o diretório da solução do projeto: `cd daily-task`.
+4. Realize o Build e rode a solução.
 
 ## Ferramentas Utilizadas
 
@@ -52,6 +54,7 @@ O Daily Task é um gerenciador de tarefas pessoal projetado para transformar a r
 - FluentValidation
 - Caliburn
 - Material Design
+- Docker
 
 ## Contribuições
 
