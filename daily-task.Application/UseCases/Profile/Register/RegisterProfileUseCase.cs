@@ -2,11 +2,15 @@
 using daily_task.Application.Models;
 using daily_task.Domain.Repositories;
 using daily_task.Domain.Repositories.Profile;
+using daily_task.Exceptions;
+using daily_task.Exceptions.ExceptionsBase;
+using Serilog;
 
 namespace daily_task.Application.UseCases.Profile.Register
 {
     public class RegisterProfileUseCase : IRegisterProfileUseCase
     {
+        private readonly ILogger _logger = Log.ForContext<RegisterProfileUseCase>();
         private readonly IProfileWriteOnlyRepository _repository;
         private readonly IUnitOfWork _unitOfWork;
         private readonly IMapper _mapper;
@@ -23,13 +27,25 @@ namespace daily_task.Application.UseCases.Profile.Register
 
         public async Task<bool> Execute(ProfileDisplayModel request)
         {
-            var profile = _mapper.Map<Domain.Entities.Profile>(request);
+            _logger.Information("Creating new user profile | User: {User}", request.User);
 
-            await _repository.Add(profile);
+            try
+            {
+                var profile = _mapper.Map<Domain.Entities.Profile>(request);
 
-            await _unitOfWork.Commit();
+                await _repository.Add(profile);
 
-            return true;
+                await _unitOfWork.Commit();
+
+                _logger.Information("User Profile created successfully | User: {User}", profile.User);
+
+                return true;
+            }
+            catch(Exception e)
+            {
+                _logger.Error(e, "Error while creating user profile");
+                throw new UnhandledException(ResourceMessagesException.UNHANDLED_ERROR);
+            }
         }
     }
 }

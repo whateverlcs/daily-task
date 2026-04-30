@@ -3,6 +3,7 @@ using daily_task.Application.Models;
 using daily_task.Application.UseCases.Profile.GetProfile;
 using daily_task.Application.UseCases.Profile.Update;
 using daily_task.Exceptions.ExceptionsBase;
+using Serilog;
 using ToastNotifications;
 using ToastNotifications.Messages;
 
@@ -55,6 +56,7 @@ namespace daily_task.UI.ViewModels
         private Notifier _notifier;
         private readonly IUpdateProfileUseCase _updateProfileUseCase;
         private readonly IGetProfileUseCase _getProfileUseCase;
+        private readonly ILogger _logger = Log.ForContext<EditProfileViewModel>();
 
         public EditProfileViewModel(
             IUpdateProfileUseCase updateProfileUseCase,
@@ -94,25 +96,31 @@ namespace daily_task.UI.ViewModels
 
         private async System.Threading.Tasks.Task EditUsernameAsync()
         {
+            _logger.Information("Editing username | Username: {Username}", Username);
+
             try
             {
                 var sucess = await _updateProfileUseCase.Execute(_profileData);
 
                 if (sucess)
                 {
+                    _logger.Information("Username updated successfully | Username: {Username}", Username);
                     ShowMessageFlashAsync("Success", ["Username updated successfully!"]);
                 }
                 else
                 {
+                    _logger.Error("Failed to update username | Username: {Username}", Username);
                     ShowMessageFlashAsync("Error", ["An error occurred while updating the username."]);
                 }
             }
             catch (ErrorOnValidationException ex)
             {
+                _logger.Error("Validation error while updating username | Username: {Username} | Errors: {Errors}", Username, ex.GetErrorMessages());
                 ShowMessageFlashAsync("Error", [.. ex.GetErrorMessages()]);
             }
             catch (Exception)
             {
+                _logger.Error("Unexpected error while updating username | Username: {Username}", Username);
                 ShowMessageFlashAsync("Error", ["An unexpected error occurred."]);
             }
             finally

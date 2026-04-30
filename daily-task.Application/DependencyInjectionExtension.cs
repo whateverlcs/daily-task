@@ -1,4 +1,5 @@
-﻿using daily_task.Application.Services.AutoMapper;
+﻿using AutoMapper;
+using daily_task.Application.Services.AutoMapper;
 using daily_task.Application.UseCases.Profile.GetProfile;
 using daily_task.Application.UseCases.Profile.Register;
 using daily_task.Application.UseCases.Profile.Update;

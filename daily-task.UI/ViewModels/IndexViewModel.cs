@@ -8,6 +8,8 @@ using daily_task.Application.UseCases.Task.GetAllTasks;
 using daily_task.Application.UseCases.Task.GetById;
 using daily_task.Application.UseCases.Task.Update;
 using daily_task.Domain.Enums;
+using Serilog;
+using System.Windows.Documents;
 using ToastNotifications;
 using ToastNotifications.Messages;
 
@@ -61,6 +63,7 @@ namespace daily_task.UI.ViewModels
         private readonly IGetProfileUseCase _getProfileUseCase;
         private readonly IUpdateProfileUseCase _updateProfileUseCase;
         private readonly IGetAllRanksUseCase _getAllRanksUseCase;
+        private readonly ILogger _logger = Log.ForContext<IndexViewModel>();
 
         public IndexViewModel(
             IGetAllTasksUseCase getAllTasksUseCase,
@@ -109,6 +112,8 @@ namespace daily_task.UI.ViewModels
 
         public async System.Threading.Tasks.Task TaskCompletedAsync(int id)
         {
+            _logger.Information("Initiating task completion | Task ID: {TaskId}", id);
+
             var task = await _getTaskByIdUseCase.Execute(id);
 
             var success = await _updateTaskUseCase.Execute(id, new NewTask
@@ -124,11 +129,13 @@ namespace daily_task.UI.ViewModels
             {
                 await UpdateProfileAsync(task.Gold);
 
+                _logger.Information("Task completed successfully | Task: {Task}, Gold: {Gold}", task.Name, task.Gold);
                 ShowMessageFlashAsync("Success", ["Task completed successfully!"]);
                 await LoadTasksAsync();
             }
             else
             {
+                _logger.Error("Failed to complete task | Task ID: {TaskId}", id);
                 ShowMessageFlashAsync("Error", ["Failed to complete the task."]);
             }
         }

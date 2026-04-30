@@ -2,6 +2,7 @@
 using daily_task.Application.Models;
 using daily_task.Application.UseCases.Reward.Register;
 using daily_task.Exceptions.ExceptionsBase;
+using Serilog;
 using ToastNotifications;
 using ToastNotifications.Messages;
 
@@ -61,6 +62,8 @@ namespace daily_task.UI.ViewModels
 
         private readonly IRegisterRewardUseCase _registerRewardUseCase;
 
+        private readonly ILogger _logger = Log.ForContext<CreateRewardViewModel>();
+
         public CreateRewardViewModel(
             IRegisterRewardUseCase registerRewardUseCase,
             Notifier notifier)
@@ -78,6 +81,8 @@ namespace daily_task.UI.ViewModels
 
         private async System.Threading.Tasks.Task CreateRewardAsync()
         {
+            _logger.Information("Creating reward | Reward: {Reward}, GoldCost: {GoldCost}", Reward, GoldCost);
+
             try
             {
                 var sucess = await _registerRewardUseCase.Execute(new RewardDisplayModel
@@ -89,20 +94,24 @@ namespace daily_task.UI.ViewModels
 
                 if (sucess)
                 {
+                    _logger.Information("Reward created successfully | Reward: {Reward}, GoldCost: {GoldCost}", Reward, GoldCost);
                     ShowMessageFlashAsync("Success", ["Reward created successfully!"]);
                     ClearFields();
                 }
                 else
                 {
+                    _logger.Error("Failed to create reward | Reward: {Reward}, GoldCost: {GoldCost}", Reward, GoldCost);
                     ShowMessageFlashAsync("Error", ["An error occurred while creating the reward."]);
                 }
             }
             catch (ErrorOnValidationException ex)
             {
+                _logger.Error("Validation error while creating reward | Reward: {Reward}, GoldCost: {GoldCost} | Errors: {Errors}", Reward, GoldCost, ex.GetErrorMessages());
                 ShowMessageFlashAsync("Error", [.. ex.GetErrorMessages()]);
             }
             catch (Exception)
             {
+                _logger.Error("Unexpected error while creating reward | Reward: {Reward}, GoldCost: {GoldCost}", Reward, GoldCost);
                 ShowMessageFlashAsync("Error", ["An unexpected error occurred."]);
             }
             finally

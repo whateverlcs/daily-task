@@ -3,8 +3,10 @@ using daily_task.Application.Models;
 using daily_task.Application.UseCases.Reward.GetById;
 using daily_task.Application.UseCases.Reward.Update;
 using daily_task.Exceptions.ExceptionsBase;
+using Serilog;
 using ToastNotifications;
 using ToastNotifications.Messages;
+using static System.Windows.Forms.VisualStyles.VisualStyleElement.StartPanel;
 
 namespace daily_task.UI.ViewModels
 {
@@ -61,6 +63,7 @@ namespace daily_task.UI.ViewModels
         private Notifier _notifier;
         private readonly IUpdateRewardUseCase _updateRewardUseCase;
         private readonly IGetRewardByIdUseCase _getRewardByIdUseCase;
+        private readonly ILogger _logger = Log.ForContext<EditRewardViewModel>();
         private int _rewardId;
 
         public EditRewardViewModel(
@@ -102,6 +105,8 @@ namespace daily_task.UI.ViewModels
 
         private async System.Threading.Tasks.Task EditRewardAsync()
         {
+            _logger.Information("Editing reward | Reward: {Reward}, GoldCost: {GoldCost}", Reward, GoldCost);
+
             try
             {
                 var sucess = await _updateRewardUseCase.Execute(_rewardId, new RewardDisplayModel
@@ -114,19 +119,23 @@ namespace daily_task.UI.ViewModels
 
                 if (sucess)
                 {
+                    _logger.Information("Reward updated successfully | Reward: {Reward}, GoldCost: {GoldCost}", Reward, GoldCost);
                     ShowMessageFlashAsync("Success", ["Reward updated successfully!"]);
                 }
                 else
                 {
+                    _logger.Error("Failed to update reward | Reward: {Reward}, GoldCost: {GoldCost}", Reward, GoldCost);
                     ShowMessageFlashAsync("Error", ["An error occurred while updating the reward."]);
                 }
             }
             catch (ErrorOnValidationException ex)
             {
+                _logger.Error("Validation error while updating reward | Reward: {Reward}, GoldCost: {GoldCost}, Errors: {Errors}", Reward, GoldCost, ex.GetErrorMessages());
                 ShowMessageFlashAsync("Error", [.. ex.GetErrorMessages()]);
             }
             catch (Exception)
             {
+                _logger.Error("Unexpected error while updating reward | Reward: {Reward}, GoldCost: {GoldCost}", Reward, GoldCost);
                 ShowMessageFlashAsync("Error", ["An unexpected error occurred."]);
             }
             finally
