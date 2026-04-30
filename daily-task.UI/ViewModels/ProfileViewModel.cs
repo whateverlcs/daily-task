@@ -1,5 +1,7 @@
 ﻿using Caliburn.Micro;
 using daily_task.Application.UseCases.Profile.GetProfile;
+using Serilog;
+using System.Windows.Documents;
 
 namespace daily_task.UI.ViewModels
 {
@@ -90,6 +92,7 @@ namespace daily_task.UI.ViewModels
         }
 
         private readonly IGetProfileUseCase _getProfileUseCase;
+        private readonly ILogger _logger = Log.ForContext<ProfileViewModel>();
 
         public ProfileViewModel(IGetProfileUseCase getProfileUseCase)
         {
@@ -107,6 +110,8 @@ namespace daily_task.UI.ViewModels
 
         private async System.Threading.Tasks.Task LoadProfileAsync()
         {
+            _logger.Information("Loading profile | User: {User}", User);
+
             var profile = await _getProfileUseCase.Execute();
 
             User = profile.User.ToUpper();
@@ -115,6 +120,9 @@ namespace daily_task.UI.ViewModels
             GoldEarned = profile.GoldEarned.ToString();
             ClaimedRewards = profile.ClaimedRewards.ToString();
             TotalGold = profile.GoldBalance.ToString();
+
+            _logger.Information("Profile loaded | User: {User}, Rank: {Rank}, TasksCompleted: {TasksCompleted}, GoldEarned: {GoldEarned}, ClaimedRewards: {ClaimedRewards}, TotalGold: {TotalGold}",
+                User, Rank, TasksCompleted, GoldEarned, ClaimedRewards, TotalGold);
 
             Loading = false;
         }

@@ -5,6 +5,8 @@ using daily_task.Application.UseCases.Profile.Update;
 using daily_task.Application.UseCases.Reward.GetAllRewards;
 using daily_task.Application.UseCases.Reward.GetById;
 using daily_task.Application.UseCases.Reward.Update;
+using Serilog;
+using System.Windows.Documents;
 using ToastNotifications;
 using ToastNotifications.Messages;
 
@@ -57,6 +59,7 @@ namespace daily_task.UI.ViewModels
         private readonly IUpdateRewardUseCase _updateRewardUseCase;
         private readonly IGetProfileUseCase _getProfileUseCase;
         private readonly IUpdateProfileUseCase _updateProfileUseCase;
+        private readonly ILogger _logger = Log.ForContext<RewardViewModel>();
 
         public RewardViewModel(
             IGetAllRewardsUseCase getAllRewardsUseCase,
@@ -103,6 +106,8 @@ namespace daily_task.UI.ViewModels
 
         public async System.Threading.Tasks.Task ClaimRewardAsync(int id)
         {
+            _logger.Information("Claiming reward | Reward ID: {RewardId}", id);
+
             var reward = await _getRewardByIdUseCase.Execute(id);
 
             int goldTotal = int.Parse(TotalGold.Replace("g", ""));
@@ -110,6 +115,7 @@ namespace daily_task.UI.ViewModels
 
             if (goldTotal < rewardGold)
             {
+                _logger.Information("Cannot claim reward | Reward ID: {RewardId}, Required Gold: {RequiredGold}, Available Gold: {AvailableGold}", id, rewardGold, goldTotal);
                 ShowMessageFlashAsync("Error", ["Insufficient Gold! You need more gold to claim this reward."]);
                 return;
             }
@@ -126,11 +132,13 @@ namespace daily_task.UI.ViewModels
             {
                 await UpdateProfileAsync(reward.Gold);
 
+                _logger.Information("Reward claimed successfully | Reward ID: {RewardId}, Gold: {Gold}", id, reward.Gold);
                 ShowMessageFlashAsync("Success", ["Reward claimed successfully!"]);
                 await LoadRewardsAsync();
             }
             else
             {
+                _logger.Error("Failed to claim reward | Reward ID: {RewardId}", id);
                 ShowMessageFlashAsync("Error", ["Failed to claim the reward."]);
             }
         }

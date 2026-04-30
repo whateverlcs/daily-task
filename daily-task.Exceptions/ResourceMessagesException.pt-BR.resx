@@ -141,4 +141,7 @@
   <data name="TASK_PRIORITY_NOT_SUPPORTED" xml:space="preserve">
     <value>A prioridade especificada para a tarefa não é suportada.</value>
   </data>
+  <data name="UNHANDLED_ERROR" xml:space="preserve">
+    <value>Não foi possível tratar o erro.</value>
+  </data>
 </root>

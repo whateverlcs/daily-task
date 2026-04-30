@@ -7,6 +7,7 @@ using daily_task.UI.Infrastructure;
 using daily_task.UI.ViewModels;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Serilog;
 using System.IO;
 using System.Windows;
 using ToastNotifications;
@@ -18,22 +19,30 @@ namespace daily_task.UI
     public class Bootstrapper : BootstrapperBase
     {
         private IServiceProvider _serviceProvider;
+        private IConfiguration _configuration;
 
-        public Bootstrapper() => Initialize();
+        public Bootstrapper()
+        {
+            _configuration = new ConfigurationBuilder()
+            .SetBasePath(Directory.GetCurrentDirectory())
+            .AddJsonFile("appsettings.json", optional: false, reloadOnChange: true)
+            .Build();
+
+            Log.Logger = new LoggerConfiguration()
+            .ReadFrom.Configuration(_configuration)
+            .CreateLogger();
+
+            Log.Information("Application daily-task starting");
+            Initialize();
+        }
 
         protected override void Configure()
         {
-            var configuration = new ConfigurationBuilder()
-                .SetBasePath(Directory.GetCurrentDirectory())
-                .AddJsonFile("appsettings.json", optional: false, reloadOnChange: true)
-                .Build();
-
             var services = new ServiceCollection();
 
             // Registro de Serviços
-            services.AddApplication(configuration);
-            services.AddInfrastructure(configuration);
-
+            services.AddApplication(_configuration);
+            services.AddInfrastructure(_configuration);
             // Registro de ViewModels e Infra do Caliburn
             services.AddTransient<ShellViewModel>();
             services.AddTransient<IndexViewModel>();
@@ -67,10 +76,27 @@ namespace daily_task.UI
             });
 
             // Registra instâncias necessárias para o MigrateDatabase
-            services.AddSingleton<IConfiguration>(configuration);
+            services.AddSingleton<IConfiguration>(_configuration);
 
             _serviceProvider = services.BuildServiceProvider();
             DependencyResolver.SetServiceProvider(_serviceProvider);
+        }
+
+        protected override void OnExit(object sender, EventArgs e)
+        {
+            Log.Information("Application DailyTask shutting down");
+            Log.CloseAndFlush();
+            base.OnExit(sender, e);
+        }
+
+        protected override void OnUnhandledException(object sender,
+            System.Windows.Threading.DispatcherUnhandledExceptionEventArgs e)
+        {
+            Log.Fatal(e.Exception, "Unhandled exception in UI");
+            e.Handled = true;
+            MessageBox.Show(
+                $"Unexpected error:\n\n{e.Exception.Message}",
+                "Error", MessageBoxButton.OK, MessageBoxImage.Error);
         }
 
         protected override void OnStartup(object sender, StartupEventArgs e)

@@ -131,5 +131,14 @@ namespace daily_task.Exceptions {
                 return ResourceManager.GetString("TASK_PRIORITY_NOT_SUPPORTED", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Error could not be handled..
+        /// </summary>
+        public static string UNHANDLED_ERROR {
+            get {
+                return ResourceManager.GetString("UNHANDLED_ERROR", resourceCulture);
+            }
+        }
     }
 }
